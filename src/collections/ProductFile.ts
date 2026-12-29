@@ -34,6 +34,10 @@ const yourOwnAndPurchased: Access = async ({ req }) => {
       user: {
         equals: user.id,
       },
+      // unpaid checkouts must not unlock downloads
+      _isPaid: {
+        equals: true,
+      },
     },
   })
 

@@ -32,8 +32,13 @@ export const paymentRouter = router({
       })
 
       const filteredProducts = products.filter((prod) =>
-        Boolean(prod.priceId)
+        Boolean(prod.priceId) &&
+        prod.approvedForSale === 'approved'
       )
+
+      if (filteredProducts.length === 0) {
+        throw new TRPCError({ code: 'BAD_REQUEST' })
+      }
 
       const order = await payload.create({
         collection: 'orders',
@@ -83,7 +88,7 @@ export const paymentRouter = router({
     }),
   pollOrderStatus: privateProcedure
     .input(z.object({ orderId: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
       const { orderId } = input
 
       const payload = await getPayloadClient()
@@ -102,6 +107,15 @@ export const paymentRouter = router({
       }
 
       const [order] = orders
+
+      const ownerId =
+        typeof order.user === 'string'
+          ? order.user
+          : order.user.id
+
+      if (ownerId !== ctx.user.id) {
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      }
 
       return { isPaid: order._isPaid }
     }),

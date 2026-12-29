@@ -36,6 +36,11 @@ export const stripeWebhookHandler = async (
       )
   }
 
+  // other event types need no action
+  if (event.type !== 'checkout.session.completed') {
+    return res.status(200).send()
+  }
+
   const session = event.data
     .object as Stripe.Checkout.Session
 
@@ -110,9 +115,9 @@ export const stripeWebhookHandler = async (
           products: order.products as Product[],
         }),
       })
-      res.status(200).json({ data })
+      return res.status(200).json({ data })
     } catch (error) {
-      res.status(500).json({ error })
+      return res.status(500).json({ error })
     }
   }
 
